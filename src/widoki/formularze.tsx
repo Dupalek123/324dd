@@ -44,7 +44,8 @@ export function FormularzZlecenia({ zlecenie, poczatkowe, onClose, onZapisano }:
   const zapisz = async () => {
     if (!wspolnik && !w.klient?.trim()) { setBlad('Podaj nazwę klienta.'); return; }
     if (w.dataStart && w.dataKoniec && w.dataKoniec < w.dataStart) { setBlad('Data końca nie może być wcześniejsza niż data startu.'); return; }
-    const dane = wspolnik ? { status: w.status, notatki: w.notatki } : w;
+    const dane = wspolnik ? { status: w.status, notatki: w.notatki }
+      : zlecenie && (w.dataStart !== zlecenie.dataStart || w.dataKoniec !== zlecenie.dataKoniec) ? { ...w, planTydzien: null } : w;
     let id = zlecenie?.id;
     if (id) await zmien('zlecenia', id, dane, { etykieta: 'Zapisano zlecenie' }); else id = await dodaj('zlecenia', dane, { etykieta: 'Dodano zlecenie' });
     komunikat(zlecenie ? 'Zapisano zlecenie.' : 'Dodano zlecenie.', 'ok', true);

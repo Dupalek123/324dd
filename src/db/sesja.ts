@@ -45,7 +45,8 @@ export const komunikatyM = magazyn<Komunikat[]>([]);
 let nr = 0;
 export function komunikat(tekst: string, rodzaj: Komunikat['rodzaj'] = 'ok', cofnij = false) {
   const id = ++nr;
-  komunikatyM.set((l) => [...l.slice(-2), { id, tekst, rodzaj, cofnij }]);
+  // cofnąć można tylko ostatnią zmianę, więc starsze komunikaty z „Cofnij” znikają
+  komunikatyM.set((l) => [...(cofnij ? l.filter((k) => !k.cofnij) : l).slice(-2), { id, tekst, rodzaj, cofnij }]);
   setTimeout(() => komunikatyM.set((l) => l.filter((k) => k.id !== id)), cofnij ? 8000 : 4000);
 }
 export const useKomunikaty = () => useSyncExternalStore(komunikatyM.sub, komunikatyM.get);

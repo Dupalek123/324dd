@@ -14,6 +14,7 @@ export default function Zadania() {
   const [stan, setStan] = useState<StanListy>({ szukaj: '', sort: 'termin', filtr: 'otwarte' });
   const [okno, setOkno] = useState<Zadanie | 'nowe' | null>(null);
   const lista = zadania
+    .filter((t) => t.rodzaj !== 'wolne')
     .filter((t) => stan.filtr === 'wszystkie' || (stan.filtr === 'otwarte' && !t.zrobione) || (stan.filtr === 'zrobione' && t.zrobione) || (stan.filtr === 'moje' && !t.zrobione && (t.osoba === kto || !t.osoba)))
     .filter((t) => pasuje(stan.szukaj, t.tytul, t.opis))
     .sort((a, b) => stan.sort === 'nazwa' ? a.tytul.localeCompare(b.tytul, 'pl') : Number(a.zrobione) - Number(b.zrobione) || (a.termin ?? '9999').localeCompare(b.termin ?? '9999'));

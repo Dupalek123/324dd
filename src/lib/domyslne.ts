@@ -162,6 +162,5 @@ export function domyslneUstawienia(): Omit<Ustawienia, 'id' | '_ts' | '_zm' | 'u
     uprawnienia: { ...UPRAWNIENIA },
     podatki: { wlaczone: false, podatekProc: 0, zdrowotnaProc: 0, zusMies: 0 },
     google: { zapytanie: 'label:zapytania newer_than:30d', kalendarzId: 'primary' },
-    planPojemnosc: 5,
   };
 }

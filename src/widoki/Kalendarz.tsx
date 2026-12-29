@@ -37,7 +37,7 @@ export default function Kalendarz() {
       if (!z.dataStart || z.status === 'Oferta') continue;
       for (let d = z.dataStart; d <= (z.dataKoniec ?? z.dataStart) && d <= dni[dni.length - 1]; d = dodajDni(d, 1)) if (d >= dni[0]) dodajP(d, { tekst: z.klient, rodzaj: 'zlecenie', do: `/zlecenia/${z.id}`, ekipa: z.ekipa });
     }
-    for (const t of zadania) if (t.termin && !t.zrobione) dodajP(t.termin, { tekst: t.tytul, rodzaj: 'zadanie', do: '/zadania', ekipa: t.osoba ? [t.osoba] : [] });
+    for (const t of zadania) if (t.termin && !t.zrobione) for (let d = t.termin; d <= (t.terminDo ?? t.termin) && d <= dni[dni.length - 1]; d = dodajDni(d, 1)) dodajP(d, { tekst: t.tytul, rodzaj: 'zadanie', do: '/zadania', ekipa: t.osoba ? [t.osoba] : [] });
     for (const o of oferty) if (o.status === 'wysłana' && o.followUp) dodajP(o.followUp, { tekst: `Przypomnij: ${o.klient}`, rodzaj: 'oferta', do: `/oferty/${o.id}` });
     for (const e of google) { if (powiazane.has(e.id) || e.zlecenieId) continue; for (let d = e.od; d <= e.do; d = dodajDni(d, 1)) dodajP(d, { tekst: e.tytul, rodzaj: 'google' }); }
     return mp;
@@ -53,7 +53,7 @@ export default function Kalendarz() {
       const zmiany = wydarzenia.map((e) => ({ e, z: zlecenia.find((x) => x.id === e.zlecenieId) })).filter((x) => x.z && (x.z.dataStart !== x.e.od || (x.z.dataKoniec ?? x.z.dataStart) !== x.e.do));
       if (kto === 'wlasciciel' && zmiany.length && await pytaj({ tytul: 'Terminy zmienione w Kalendarzu Google', grozne: false, tak: 'Zaktualizuj zlecenia',
         tresc: <ul className="list-disc pl-5">{zmiany.map((x) => <li key={x.e.id}>{x.z!.klient}: {fmtData(x.z!.dataStart)}–{fmtData(x.z!.dataKoniec)} → {fmtData(x.e.od)}–{fmtData(x.e.do)}</li>)}</ul> })) {
-        await akcja('Zaktualizowano terminy z kalendarza', async () => { for (const x of zmiany) await zmien('zlecenia', x.z!.id, { dataStart: x.e.od, dataKoniec: x.e.do, googleEventId: x.e.id }); });
+        await akcja('Zaktualizowano terminy z kalendarza', async () => { for (const x of zmiany) await zmien('zlecenia', x.z!.id, { dataStart: x.e.od, dataKoniec: x.e.do, planTydzien: null, googleEventId: x.e.id }); });
       }
       // aplikacja → Google: zlecenia bez wydarzenia lub ze zmienionym terminem
       const zmienione = new Set(zmiany.map((x) => x.z!.id));

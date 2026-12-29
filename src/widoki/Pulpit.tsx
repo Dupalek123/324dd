@@ -35,10 +35,10 @@ export default function Pulpit() {
     const od = dzis(), doo = dodajDni(od, 21);
     const l: { data: string; tekst: string; do: string; ton: 'akcent' | 'uwaga' | 'zle' | 'szary'; rodzaj: string }[] = [];
     for (const z of zlecenia) {
-      if (z.dataStart && z.dataStart >= od && z.dataStart <= doo && z.status !== 'Zakończone') l.push({ data: z.dataStart, tekst: `Start: ${z.klient}`, do: `/zlecenia/${z.id}`, ton: 'akcent', rodzaj: 'Realizacja' });
+      if (z.dataStart && z.dataStart >= od && z.dataStart <= doo && z.status !== 'Zakończone' && z.status !== 'Oferta') l.push({ data: z.dataStart, tekst: `Start: ${z.klient}`, do: `/zlecenia/${z.id}`, ton: 'akcent', rodzaj: 'Realizacja' });
       if (z.dataKoniec && z.dataKoniec >= od && z.dataKoniec <= doo && z.status === 'W realizacji') l.push({ data: z.dataKoniec, tekst: `Koniec: ${z.klient}`, do: `/zlecenia/${z.id}`, ton: 'uwaga', rodzaj: 'Realizacja' });
     }
-    for (const t of zadania) if (!t.zrobione && t.termin && t.termin <= doo) l.push({ data: t.termin, tekst: t.tytul, do: '/zadania', ton: t.termin < od ? 'zle' : 'szary', rodzaj: t.termin < od ? 'Po terminie' : 'Zadanie' });
+    for (const t of zadania) if (!t.zrobione && t.termin && t.termin <= doo && (!t.rodzaj || t.termin >= od)) l.push({ data: t.termin, tekst: t.tytul, do: '/zadania', ton: t.termin < od ? 'zle' : 'szary', rodzaj: t.termin < od ? 'Po terminie' : 'Zadanie' });
     for (const o of oferty) if (o.status === 'wysłana' && o.followUp && o.followUp <= doo) l.push({ data: o.followUp, tekst: `Oferta ${o.nr} bez odpowiedzi – ${o.klient}`, do: `/oferty/${o.id}`, ton: o.followUp <= od ? 'zle' : 'uwaga', rodzaj: 'Follow-up' });
     return l.sort((a, b) => a.data.localeCompare(b.data)).slice(0, 8);
   }, [zlecenia, zadania, oferty]);

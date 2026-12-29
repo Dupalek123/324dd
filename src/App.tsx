@@ -70,7 +70,7 @@ function Powloka() {
         <div className="mt-2 flex items-center justify-between border-t border-linia pt-2"><StanSynchronizacji /><button type="button" onClick={wyjdz} className="min-h-9 rounded-lg px-2 text-xs text-przygasz hover:text-tekst">Wyloguj</button></div>
       </aside>
       <div className="min-w-0 flex-1">
-        <div className="bez-druku sticky top-0 z-30 flex items-center justify-between border-b border-linia bg-tlo/95 px-4 py-1.5 backdrop-blur lg:hidden">
+        <div className="bez-druku sticky top-0 z-30 flex min-h-12 items-center justify-between border-b border-linia bg-tlo/95 px-4 py-1.5 backdrop-blur lg:hidden">
           <span className="text-sm font-semibold">{ust.firma.nazwa || 'Beskid Floor'} <span className="font-normal text-przygasz">· {ust.ludzie[sesja.osoba].imie}</span></span>
           <StanSynchronizacji />
         </div>

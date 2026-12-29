@@ -132,8 +132,10 @@ export interface Zlecenie extends Rek {
   listaZakupow?: PozycjaZakupu[];
   googleEventId?: string | null;
   // --- plan (tablica planowania) ---
-  /** Planowany tydzień: poniedziałek w formacie RRRR-MM-DD; pusty tekst = świadomie bez terminu; brak = z daty startu. */
+  /** Tylko odczyt starych wpisów (pierwsza wersja planu): poniedziałek tygodnia. Nowy plan zapisuje dataStart/dataKoniec i czyści to pole. */
   planTydzien?: string | null;
+  /** Kolor bloku w planie (klucz z KOLORY w lib/plan.ts). */
+  kolor?: string | null;
   /** Pewność dla zleceń w statusie „Oferta”: lead albo prawdopodobne. */
   pewnosc?: 'lead' | 'prawdopodobne' | null;
   /** Na co się czeka (np. wylewki, inna ekipa). */
@@ -213,7 +215,14 @@ export interface Zadanie extends Rek {
   zlecenieId: string | null;
   ofertaId?: string | null;
   zrobione: boolean;
+  // --- blok w planie (pomiar, spotkanie, wolne…) ---
+  rodzaj?: RodzajBloku | null;
+  /** Ostatni dzień bloku kilkudniowego; brak = jeden dzień. */
+  terminDo?: string | null;
+  godzina?: string | null;
+  kolor?: string | null;
 }
+export type RodzajBloku = 'pomiar' | 'spotkanie' | 'wolne' | 'inne';
 
 export const TYPY_DOKUMENTOW = {
   umowa: 'Umowa o dzieło',
@@ -300,8 +309,6 @@ export interface Ustawienia extends Rek {
   uprawnienia: Uprawnienia;
   podatki: { wlaczone: boolean; podatekProc: number; zdrowotnaProc: number; zusMies: number };
   google: { zapytanie: string; kalendarzId: string };
-  /** Ile dni roboczych pracy mieści się w tygodniu (plan). */
-  planPojemnosc?: number;
 }
 
 export const TABELE = [

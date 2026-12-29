@@ -2,7 +2,7 @@
 import { CENNIK } from '../lib/domyslne';
 import { bruttoZNetto, dodajDni, dzis, nettoZBrutto } from '../lib/kwoty';
 import { kalkulatorDojazdu } from '../lib/obliczenia';
-import { biezacyTydzien, przesunTydzien } from '../lib/plan';
+import { koniecRobocze, poniedzialek } from '../lib/plan';
 import type { Kategoria, OsobaId, Vat } from '../lib/typy';
 import { akcja, dodaj, zmienUstawienia } from './baza';
 
@@ -70,19 +70,19 @@ export async function wczytajDemo(): Promise<void> {
     await dodaj('ruchy', { materialId: m2, data: d(-55), ilosc: -8, zlecenieId: z1, opis: 'Zużycie' });
 
     // plan: leady z kampanii na schody i prace czekające na innych (daty względem dzisiejszego tygodnia)
-    const tyg = (n: number) => przesunTydzien(biezacyTydzien(dzis()), n);
-    const wpis = (klient: string, adres: string, typPrac: string, p: { stopnie?: number; m2?: number; tydzien: string; pewnosc: 'pewne' | 'prawdopodobne' | 'lead'; dni?: number; czeka?: string }) =>
+    const dz = (tydz: number, dzien: number) => dodajDni(poniedzialek(dzis()), tydz * 7 + dzien);
+    const wpis = (klient: string, adres: string, typPrac: string, p: { stopnie?: number; m2?: number; od?: string; dni?: number; pewnosc: 'pewne' | 'prawdopodobne' | 'lead'; kolor: string; czeka?: string }) =>
       dodaj('zlecenia', { klient, telefon: '', adres, opis: '', system: '', typPrac, m2: p.m2 ?? null, stopnie: p.stopnie ?? null, cenaM2: null, vat: 8, netto: 0, brutto: 0,
-        status: p.pewnosc === 'pewne' ? 'Zaakceptowane' : 'Oferta', pewnosc: p.pewnosc === 'pewne' ? null : p.pewnosc, planTydzien: p.tydzien, planDni: p.dni ?? null, czekaNa: p.czeka ?? '',
-        dataStart: null, dataKoniec: null, klientOd: 'wlasciciel', tryb: 'razem', udzial: null, stawka: null, ekipa: p.pewnosc === 'pewne' ? ['wlasciciel', 'wspolnik'] : ['wlasciciel'], notatki: '' });
-    await wpis('Adam Wrona – schody', 'Bielsko-Biała', 'Schody', { stopnie: 14, tydzien: '', pewnosc: 'lead' });
-    await wpis('Tomek Wilk – schody', 'Czechowice-Dziedzice', 'Schody', { stopnie: 11, tydzien: '', pewnosc: 'lead' });
-    await wpis('Ola Pietrzak – schody', 'Wadowice', 'Schody', { stopnie: 12, tydzien: tyg(2), pewnosc: 'prawdopodobne', czeka: 'wylewki (ekipa budowlana)' });
-    await wpis('Michał Gaj – schody', 'Oświęcim', 'Schody', { stopnie: 16, tydzien: tyg(3), pewnosc: 'pewne', dni: 7 });
-    await wpis('Karolina Dudek – łazienka', 'Żywiec', 'Łazienka', { m2: 9, tydzien: tyg(3), pewnosc: 'prawdopodobne', dni: 4, czeka: 'hydraulik skończy rury' });
-    await wpis('Rodzina Bielak – podłoga', 'Kęty', 'Podłoga', { m2: 60, tydzien: tyg(6), pewnosc: 'pewne', dni: 8 });
-    await wpis('Paweł Sowa – garaż', 'Andrychów', 'Garaż', { m2: 40, tydzien: tyg(7), pewnosc: 'lead' });
-    await wpis('Iga Lis – schody', 'Skoczów', 'Schody', { stopnie: 10, tydzien: tyg(8), pewnosc: 'lead', czeka: 'decyzja klienta' });
+        status: p.pewnosc === 'pewne' ? 'Zaakceptowane' : 'Oferta', pewnosc: p.pewnosc === 'pewne' ? null : p.pewnosc, planDni: p.dni ?? null, czekaNa: p.czeka ?? '', kolor: p.kolor,
+        dataStart: p.od ?? null, dataKoniec: p.od ? koniecRobocze(p.od, p.dni ?? 1) : null, klientOd: 'wlasciciel', tryb: 'razem', udzial: null, stawka: null, ekipa: p.pewnosc === 'pewne' ? ['wlasciciel', 'wspolnik'] : ['wlasciciel'], notatki: '' });
+    await wpis('Adam Wrona – schody', 'Bielsko-Biała', 'Schody', { stopnie: 14, pewnosc: 'lead', kolor: 'rozowy' });
+    await wpis('Tomek Wilk – schody', 'Czechowice-Dziedzice', 'Schody', { stopnie: 11, pewnosc: 'lead', kolor: 'turkusowy', czeka: 'wylewki' });
+    await wpis('Ola Pietrzak – schody', 'Wadowice', 'Schody', { stopnie: 12, od: dz(3, 1), dni: 4, pewnosc: 'prawdopodobne', kolor: 'niebieski', czeka: 'wylewki' });
+    await wpis('Michał Gaj – schody', 'Oświęcim', 'Schody', { stopnie: 16, od: dz(3, 0), dni: 3, pewnosc: 'pewne', kolor: 'czerwony' });
+    await wpis('Karolina Dudek – łazienka', 'Żywiec', 'Łazienka', { m2: 9, od: dz(4, 0), dni: 5, pewnosc: 'pewne', kolor: 'zolty' });
+    await wpis('Rodzina Bielak – podłoga', 'Kęty', 'Podłoga', { m2: 60, od: dz(5, 2), dni: 8, pewnosc: 'pewne', kolor: 'pomaranczowy' });
+    await wpis('Iga Lis – schody', 'Skoczów', 'Schody', { stopnie: 10, od: dz(8, 0), dni: 4, pewnosc: 'lead', kolor: 'fioletowy', czeka: 'decyzja' });
+    await dodaj('zadania', { tytul: 'Pomiar – Wrona', opis: '', termin: dz(3, 6), terminDo: null, godzina: '10:00', rodzaj: 'pomiar', kolor: 'zielony', osoba: null, zlecenieId: null, zrobione: false });
 
     await dodaj('zadania', { tytul: 'Zadzwonić w sprawie oferty', opis: '', termin: d(1), osoba: 'wlasciciel', zlecenieId: null, zrobione: false });
     await dodaj('zadania', { tytul: 'Odebrać próbki kolorów', opis: '', termin: d(3), osoba: 'wspolnik', zlecenieId: z4, zrobione: false });
