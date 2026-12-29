@@ -66,7 +66,7 @@ export function FormularzZlecenia({ zlecenie, poczatkowe, onClose, onZapisano }:
         <Pole etykieta="Adres realizacji" value={w.adres ?? ''} onChange={(v) => ustaw('adres', v)} />
         <Obszar etykieta="Opis" value={w.opis ?? ''} onChange={(v) => ustaw('opis', v)} wiersze={2} />
         <div className="grid grid-cols-3 gap-2">
-          <Wybor etykieta="System Festfloor" value={w.system ?? ''} opcje={[...SYSTEMY, ...(w.system && !(SYSTEMY as readonly string[]).includes(w.system) ? [w.system] : [])]} onChange={(v) => ustaw('system', v)} />
+          <Wybor etykieta="System Festfloor" value={w.system ?? ''} opcje={[...(w.system === '' ? [{ w: '', e: '— nie wybrano —' }] : []), ...SYSTEMY, ...(w.system && !(SYSTEMY as readonly string[]).includes(w.system) ? [w.system] : [])]} onChange={(v) => ustaw('system', v)} />
           <PoleLiczba etykieta="Powierzchnia" jedn="m²" min={0} value={w.m2} onChange={(v) => zCeny(v, w.cenaM2 ?? null, w.vat!)} />
           <PoleLiczba etykieta="Cena brutto/m²" jedn="zł" min={0} value={w.cenaM2} onChange={(v) => zCeny(w.m2 ?? null, v, w.vat!)} podpowiedz="Wylicza kwotę" />
         </div>

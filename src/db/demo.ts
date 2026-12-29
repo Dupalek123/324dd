@@ -2,6 +2,7 @@
 import { CENNIK } from '../lib/domyslne';
 import { bruttoZNetto, dodajDni, dzis, nettoZBrutto } from '../lib/kwoty';
 import { kalkulatorDojazdu } from '../lib/obliczenia';
+import { biezacyTydzien, przesunTydzien } from '../lib/plan';
 import type { Kategoria, OsobaId, Vat } from '../lib/typy';
 import { akcja, dodaj, zmienUstawienia } from './baza';
 
@@ -67,6 +68,21 @@ export async function wczytajDemo(): Promise<void> {
     await dodaj('ruchy', { materialId: m1, data: d(-2), ilosc: -60, zlecenieId: z3, opis: 'Zużycie' });
     await dodaj('ruchy', { materialId: m2, data: d(-64), ilosc: 20, zlecenieId: null, opis: 'Zakup' });
     await dodaj('ruchy', { materialId: m2, data: d(-55), ilosc: -8, zlecenieId: z1, opis: 'Zużycie' });
+
+    // plan: leady z kampanii na schody i prace czekające na innych (daty względem dzisiejszego tygodnia)
+    const tyg = (n: number) => przesunTydzien(biezacyTydzien(dzis()), n);
+    const wpis = (klient: string, adres: string, typPrac: string, p: { stopnie?: number; m2?: number; tydzien: string; pewnosc: 'pewne' | 'prawdopodobne' | 'lead'; dni?: number; czeka?: string }) =>
+      dodaj('zlecenia', { klient, telefon: '', adres, opis: '', system: '', typPrac, m2: p.m2 ?? null, stopnie: p.stopnie ?? null, cenaM2: null, vat: 8, netto: 0, brutto: 0,
+        status: p.pewnosc === 'pewne' ? 'Zaakceptowane' : 'Oferta', pewnosc: p.pewnosc === 'pewne' ? null : p.pewnosc, planTydzien: p.tydzien, planDni: p.dni ?? null, czekaNa: p.czeka ?? '',
+        dataStart: null, dataKoniec: null, klientOd: 'wlasciciel', tryb: 'razem', udzial: null, stawka: null, ekipa: p.pewnosc === 'pewne' ? ['wlasciciel', 'wspolnik'] : ['wlasciciel'], notatki: '' });
+    await wpis('Adam Wrona – schody', 'Bielsko-Biała', 'Schody', { stopnie: 14, tydzien: '', pewnosc: 'lead' });
+    await wpis('Tomek Wilk – schody', 'Czechowice-Dziedzice', 'Schody', { stopnie: 11, tydzien: '', pewnosc: 'lead' });
+    await wpis('Ola Pietrzak – schody', 'Wadowice', 'Schody', { stopnie: 12, tydzien: tyg(2), pewnosc: 'prawdopodobne', czeka: 'wylewki (ekipa budowlana)' });
+    await wpis('Michał Gaj – schody', 'Oświęcim', 'Schody', { stopnie: 16, tydzien: tyg(3), pewnosc: 'pewne', dni: 7 });
+    await wpis('Karolina Dudek – łazienka', 'Żywiec', 'Łazienka', { m2: 9, tydzien: tyg(3), pewnosc: 'prawdopodobne', dni: 4, czeka: 'hydraulik skończy rury' });
+    await wpis('Rodzina Bielak – podłoga', 'Kęty', 'Podłoga', { m2: 60, tydzien: tyg(6), pewnosc: 'pewne', dni: 8 });
+    await wpis('Paweł Sowa – garaż', 'Andrychów', 'Garaż', { m2: 40, tydzien: tyg(7), pewnosc: 'lead' });
+    await wpis('Iga Lis – schody', 'Skoczów', 'Schody', { stopnie: 10, tydzien: tyg(8), pewnosc: 'lead', czeka: 'decyzja klienta' });
 
     await dodaj('zadania', { tytul: 'Zadzwonić w sprawie oferty', opis: '', termin: d(1), osoba: 'wlasciciel', zlecenieId: null, zrobione: false });
     await dodaj('zadania', { tytul: 'Odebrać próbki kolorów', opis: '', termin: d(3), osoba: 'wspolnik', zlecenieId: z4, zrobione: false });

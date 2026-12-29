@@ -79,7 +79,7 @@ export function mozePisac(tabela: Tabela, kto: OsobaId, upr: Uprawnienia): boole
 export function widoczneSekcje(kto: OsobaId, upr: Uprawnienia): Record<string, boolean> {
   const w = kto === 'wlasciciel';
   return {
-    pulpit: true, zlecenia: true, godziny: true, zadania: true, kalendarz: true, dojazdy: true,
+    pulpit: true, zlecenia: true, plan: true, godziny: true, zadania: true, kalendarz: true, dojazdy: true,
     koszty: true, rozliczenie: true,
     klienci: w || upr.klienci, oferty: w || upr.oferty, materialy: w || upr.materialy,
     dokumenty: w || upr.dokumenty, raporty: w || upr.raporty, poczta: w || (upr.klienci && upr.oferty),

@@ -1,6 +1,7 @@
 const S: Record<string, string> = {
   pulpit: 'M3 12 12 4l9 8M5 10v10h5v-6h4v6h5V10',
   zlecenia: 'M4 6h16M4 12h16M4 18h10',
+  plan: 'M4 5h4v14H4zM10 5h4v9h-4zM16 5h4v12h-4z',
   oferty: 'M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6',
   godziny: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
   wiecej: 'M5 12h.01M12 12h.01M19 12h.01',

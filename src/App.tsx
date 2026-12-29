@@ -14,6 +14,7 @@ import Pulpit from './widoki/Pulpit';
 const L = (f: () => Promise<{ default: React.ComponentType }>) => lazy(f);
 const Zlecenia = L(() => import('./widoki/Zlecenia'));
 const KartaZlecenia = L(() => import('./widoki/KartaZlecenia'));
+const Plan = L(() => import('./widoki/Plan'));
 const Oferty = L(() => import('./widoki/Oferty'));
 const FormularzOferty = L(() => import('./widoki/FormularzOferty'));
 const Klienci = L(() => import('./widoki/Klienci'));
@@ -30,8 +31,8 @@ const Zadania = L(() => import('./widoki/Zadania'));
 const Ustawienia = L(() => import('./widoki/Ustawienia'));
 
 const MENU: { do: string; n: string; e: string }[] = [
-  { do: '/', n: 'pulpit', e: 'Pulpit' }, { do: '/zlecenia', n: 'zlecenia', e: 'Zlecenia' }, { do: '/oferty', n: 'oferty', e: 'Oferty' },
-  { do: '/godziny', n: 'godziny', e: 'Godziny' }, { do: '/klienci', n: 'klienci', e: 'Klienci' }, { do: '/koszty', n: 'koszty', e: 'Koszty' },
+  { do: '/', n: 'pulpit', e: 'Pulpit' }, { do: '/zlecenia', n: 'zlecenia', e: 'Zlecenia' }, { do: '/plan', n: 'plan', e: 'Plan' },
+  { do: '/godziny', n: 'godziny', e: 'Godziny' }, { do: '/oferty', n: 'oferty', e: 'Oferty' }, { do: '/klienci', n: 'klienci', e: 'Klienci' }, { do: '/koszty', n: 'koszty', e: 'Koszty' },
   { do: '/dojazdy', n: 'dojazdy', e: 'Dojazdy' }, { do: '/materialy', n: 'materialy', e: 'Materiały' }, { do: '/rozliczenie', n: 'rozliczenie', e: 'Rozliczenie' },
   { do: '/zadania', n: 'zadania', e: 'Zadania' }, { do: '/dokumenty', n: 'dokumenty', e: 'Dokumenty' }, { do: '/kalendarz', n: 'kalendarz', e: 'Kalendarz' },
   { do: '/poczta', n: 'poczta', e: 'Poczta' }, { do: '/raporty', n: 'raporty', e: 'Raporty' }, { do: '/ustawienia', n: 'ustawienia', e: 'Ustawienia' },
@@ -73,12 +74,13 @@ function Powloka() {
           <span className="text-sm font-semibold">{ust.firma.nazwa || 'Beskid Floor'} <span className="font-normal text-przygasz">· {ust.ludzie[sesja.osoba].imie}</span></span>
           <StanSynchronizacji />
         </div>
-        <main id="tresc" className="mx-auto max-w-5xl px-4 pb-28 pt-4 lg:px-8 lg:pb-12 lg:pt-8">
+        <main id="tresc" className={kl('mx-auto px-4 pb-28 pt-4 lg:px-8 lg:pb-12 lg:pt-8', lok.pathname.startsWith('/plan') ? 'max-w-[110rem]' : 'max-w-5xl')}>
           <Suspense fallback={<div className="py-16 text-center text-przygasz">Wczytywanie…</div>}>
             <Routes>
               <Route path="/" element={<Pulpit />} />
               <Route path="/zlecenia" element={<Zlecenia />} />
               <Route path="/zlecenia/:id" element={<KartaZlecenia />} />
+              <Route path="/plan" element={<Plan />} />
               <Route path="/oferty" element={<Oferty />} />
               <Route path="/oferty/:id" element={<FormularzOferty />} />
               <Route path="/klienci" element={<Klienci />} />

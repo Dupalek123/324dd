@@ -131,6 +131,16 @@ export interface Zlecenie extends Rek {
   ofertaId?: string | null;
   listaZakupow?: PozycjaZakupu[];
   googleEventId?: string | null;
+  // --- plan (tablica planowania) ---
+  /** Planowany tydzień: poniedziałek w formacie RRRR-MM-DD; pusty tekst = świadomie bez terminu; brak = z daty startu. */
+  planTydzien?: string | null;
+  /** Pewność dla zleceń w statusie „Oferta”: lead albo prawdopodobne. */
+  pewnosc?: 'lead' | 'prawdopodobne' | null;
+  /** Na co się czeka (np. wylewki, inna ekipa). */
+  czekaNa?: string;
+  /** Szacowany czas pracy w dniach roboczych. */
+  planDni?: number | null;
+  stopnie?: number | null;
 }
 
 export interface DojazdDane {
@@ -290,6 +300,8 @@ export interface Ustawienia extends Rek {
   uprawnienia: Uprawnienia;
   podatki: { wlaczone: boolean; podatekProc: number; zdrowotnaProc: number; zusMies: number };
   google: { zapytanie: string; kalendarzId: string };
+  /** Ile dni roboczych pracy mieści się w tygodniu (plan). */
+  planPojemnosc?: number;
 }
 
 export const TABELE = [
