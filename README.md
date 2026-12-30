@@ -1,6 +1,6 @@
 # Beskid Floor Panel
 
-Aplikacja do prowadzenia małej firmy wykonawczej (mikrocement): klienci, zapytania, oferty z PDF, zlecenia, koszty, godziny, dojazdy, materiały, rozliczenie wspólników, dokumenty dla klienta, kalendarz, raporty. W całości po polsku, pod telefon, działa bez internetu.
+Aplikacja do prowadzenia małej firmy wykonawczej (mikrocement): klienci, zapytania, oferty z PDF, zlecenia, koszty, godziny, dojazdy, materiały, rozliczenie wspólników, dokumenty dla klienta, plan tygodni, raporty. W całości po polsku, pod telefon, działa bez internetu.
 
 ## Szybki start
 
@@ -21,7 +21,7 @@ Skopiuj `.env.example` do `.env.local`:
 | Zmienna | Do czego |
 |---|---|
 | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | konta, synchronizacja, kopie w chmurze |
-| `VITE_GOOGLE_CLIENT_ID` | Gmail i Kalendarz Google (opcjonalnie) |
+| `VITE_GOOGLE_CLIENT_ID` | Gmail (opcjonalnie) |
 
 ## Supabase (konta i synchronizacja)
 
@@ -53,15 +53,15 @@ supabase functions deploy skanuj-paragon
 
 Używa tego samego sekretu `ANTHROPIC_API_KEY` co `wyciagnij-dane` i płatnego konta API Anthropic (osobnego od abonamentu na czat). Model domyślny to `claude-opus-5-5`; tańszy model ustawisz sekretem `ANTHROPIC_MODEL` (sprawdź jakość odczytu na kilku własnych paragonach). Zdjęcie nie jest nigdzie zapisywane przez funkcję. Bez funkcji formularz kosztu działa jak dotąd, a dane wpisujesz ręcznie.
 
-## Google OAuth (Gmail i Kalendarz, opcjonalnie)
+## Google OAuth (Gmail, opcjonalnie)
 
-1. console.cloud.google.com → nowy projekt → włącz **Gmail API** i **Google Calendar API**.
-2. OAuth consent screen: typ External, dodaj siebie i wspólnika jako Test users. Zakresy: `gmail.readonly`, `gmail.send`, `calendar.events`.
+1. console.cloud.google.com → nowy projekt → włącz **Gmail API**.
+2. OAuth consent screen: typ External, dodaj siebie i wspólnika jako Test users. Zakresy: `gmail.readonly`, `gmail.send`.
 3. Credentials → Create OAuth client ID → **Web application**. W „Authorized JavaScript origins” wpisz adres aplikacji (i `http://localhost:5173` do pracy lokalnej).
 4. Client ID wpisz jako `VITE_GOOGLE_CLIENT_ID` i przebuduj aplikację.
-5. W aplikacji: Ustawienia → Integracje → filtr wiadomości (np. `label:zapytania`) i identyfikator kalendarza.
+5. W aplikacji: Ustawienia → Integracje → filtr wiadomości (np. `label:zapytania`).
 
-Aplikacja tylko czyta pocztę. Wysyłka oferty i zapis w kalendarzu zawsze pokazują okno z potwierdzeniem.
+Aplikacja tylko czyta pocztę. Wysyłka oferty zawsze pokazuje okno z potwierdzeniem.
 
 ## Wdrożenie (Vercel albo Netlify)
 
@@ -76,7 +76,7 @@ Aplikacja tylko czyta pocztę. Wysyłka oferty i zapis w kalendarzu zawsze pokaz
 - **Offline:** aplikacja czyta i zapisuje wyłącznie w lokalnej bazie. Service worker trzyma w pamięci całą aplikację (także generator PDF i eksport XLSX).
 - **Synchronizacja bez nadpisywania:** każdy rekord (zlecenie, koszt, wpis godzin…) jest osobnym wierszem, a każde pole ma własny znacznik czasu. Serwer scala zmiany pole po polu (`sync_push`), więc dwie osoby mogą jednocześnie zmienić różne pola tego samego zlecenia. Przy zmianie tego samego pola wygrywa późniejsza. Usunięcie to też pole, więc da się je cofnąć.
 - **Uprawnienia Wspólnika** egzekwuje baza: tabela `rekordy` nie ma polityk zapisu, a funkcja `sync_pull` wycina kwoty, koszty, klientów i rozliczenie właściciela, zanim dane trafią na telefon wspólnika. Uprawnienia włącza się w Ustawieniach.
-- **Plan:** mały kalendarz na stałe (kolory pokazują zajęte dni, kliknięcie przenosi do tygodnia), a obok tygodnie podzielone na 7 dni z kolorowymi blokami. Blok to praca u klienta (zlecenie; jego daty to data startu i końca zlecenia) albo pomiar, spotkanie, wolne lub inne (zapisywane jako zadanie z terminem). Bloki przeciąga się i rozciąga myszą, a na telefonie po przytrzymaniu; można je też upuścić na mały kalendarz albo na listę „Bez terminu”. Wypełnienie bloku mówi o pewności: pełne (pewne = „Zaakceptowane”), w paski (prawdopodobne), jasne z przerywaną ramką (lead = „Oferta”). Wspólnik widzi tylko zlecenia, przy których pracuje, i nie zmienia ich dat; pomiary i spotkania widzą i zmieniają obie osoby.
+- **Plan:** mały kalendarz na stałe (kolory pokazują zajęte dni, kliknięcie przenosi do tygodnia), a obok tygodnie podzielone na 7 dni z kolorowymi blokami. Blok to praca u klienta (zlecenie; jego daty to data startu i końca zlecenia) albo pomiar, spotkanie, wolne lub inne (zapisywane jako zadanie z terminem). Bloki przeciąga się i rozciąga myszą, a na telefonie po przytrzymaniu; można je też upuścić na mały kalendarz albo na listę „Bez terminu”. Jedno zlecenie może mieć kilka terminów (pole `terminy`; kwoty liczą się raz): blok kopiuje się i dzieli z menu pod prawym przyciskiem myszy lub przytrzymaniem palca, a każdy termin może mieć nazwę etapu. Wypełnienie bloku mówi o pewności: pełne (pewne = „Zaakceptowane”), w paski (prawdopodobne), jasne z przerywaną ramką (lead = „Oferta”). Wspólnik widzi tylko zlecenia, przy których pracuje, i nie zmienia ich dat; pomiary i spotkania widzą i zmieniają obie osoby.
 - **Historia zmian** (kto, kiedy, co) i **Cofnij** po każdej akcji.
 - **Kopie:** Ustawienia → Kopie zapasowe: JSON (całość ze zdjęciami), XLSX, CSV, import. W trybie z kontem raz na dobę powstaje kopia JSON w magazynie Supabase.
 - **RODO:** w kartotece klienta eksport jego danych do pliku oraz trwałe usunięcie danych osobowych (także z ofert, zleceń, dokumentów i historii).
@@ -91,7 +91,7 @@ Ustawienia → Kopie zapasowe i eksport → **Wczytaj kopię (JSON)**. Plik ze s
 src/lib/        czyste funkcje: kwoty, obliczenia, raporty, migracja, scalanie, uprawnienia
 src/db/         IndexedDB (Dexie), synchronizacja, kopie, dane demo
 src/pdf/        definicje dokumentów PDF (pdfmake)
-src/google/     Gmail i Kalendarz
+src/google/     Gmail
 src/widoki/     ekrany aplikacji
 supabase/       migracje SQL i funkcja Edge
 tests/          testy (Vitest; SQL na Postgresie w WASM)
@@ -116,11 +116,11 @@ tests/          testy (Vitest; SQL na Postgresie w WASM)
 
 1. Założyć projekt Supabase, uruchomić migracje, wpisać zmienne, wdrożyć na Vercel/Netlify.
 2. **Sprawdzić na dwóch telefonach** synchronizację i widok Wspólnika. Logika jest przetestowana automatycznie (także SQL), ale nie była uruchamiana na prawdziwym projekcie Supabase.
-3. Skonfigurować Google OAuth i sprawdzić Gmail oraz Kalendarz – ta część nie mogła być przetestowana bez konta.
+3. Skonfigurować Google OAuth i sprawdzić Gmail – ta część nie mogła być przetestowana bez konta.
 4. Wdrożyć funkcję `wyciagnij-dane` i dodać klucz API (również nietestowana na żywo).
 5. Uzupełnić dane firmy, logo, rachunek, cennik i zużycia materiałów z kart technicznych.
 6. Wczytać kopię JSON ze starego prototypu i przejrzeć ostrzeżenia importu.
 7. W Supabase włączyć potwierdzanie e-maila i ustawić własny SMTP, jeśli limity wbudowanej poczty okażą się za małe.
 8. Podpisać z Supabase umowę powierzenia danych (DPA) – dostępna w panelu.
 
-Znane ograniczenia: znaczniki czasu pochodzą z zegarów telefonów (mocno przestawiony zegar może wygrywać konflikty); wydarzenia z Kalendarza Google są pobierane na żądanie i nie są zapisywane offline; proforma jest dokumentem pomocniczym, a nie fakturą (fakturowanie i KSeF są poza zakresem).
+Znane ograniczenia: znaczniki czasu pochodzą z zegarów telefonów (mocno przestawiony zegar może wygrywać konflikty); proforma jest dokumentem pomocniczym, a nie fakturą (fakturowanie i KSeF są poza zakresem).

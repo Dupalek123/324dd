@@ -266,9 +266,9 @@ export function Komunikaty() {
   return (
     <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-[60] flex flex-col items-center gap-2 px-3 lg:bottom-6">
       {lista.map((k) => (
-        <div key={k.id} className={kl('pointer-events-auto flex max-w-md items-center gap-3 rounded-xl px-4 py-3 text-sm shadow-lg', k.rodzaj === 'blad' ? 'bg-zle text-white' : 'bg-tekst text-tlo')}>
+        <div key={k.id} className={kl('flex max-w-md items-center gap-3 rounded-xl px-4 py-3 text-sm shadow-lg', k.rodzaj === 'blad' ? 'bg-zle text-white' : 'bg-tekst text-tlo')}>
           <span>{k.tekst}</span>
-          {k.cofnij && <button type="button" className="font-semibold underline underline-offset-2" onClick={async () => { const e = await cofnij(); if (e) komunikat('Cofnięto: ' + e.toLowerCase()); }}>Cofnij</button>}
+          {k.cofnij && <button type="button" className="pointer-events-auto -my-2 min-h-9 px-1 font-semibold underline underline-offset-2" onClick={async () => { const e = await cofnij(); if (e) komunikat('Cofnięto: ' + e.toLowerCase()); }}>Cofnij</button>}
         </div>
       ))}
     </div>

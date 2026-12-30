@@ -2,7 +2,7 @@
 // Blok to zlecenie (realizacja u klienta; daty = dataStart/dataKoniec) albo zadanie z terminem (pomiar, spotkanie, wolne…).
 import { dodajDni } from './kwoty';
 import { podpowiedzDni } from './obliczenia';
-import type { RodzajBloku, Zadanie, Zlecenie } from './typy';
+import type { RodzajBloku, Termin, Zadanie, Zlecenie } from './typy';
 
 export type Pewnosc = 'pewne' | 'prawdopodobne' | 'lead';
 export const PEWNOSCI: { w: Pewnosc; e: string; opis: string }[] = [
@@ -131,11 +131,38 @@ export function zakresZlecenia(z: Pick<Zlecenie, 'planTydzien' | 'dataStart' | '
   const koniec = data(z.dataKoniec);
   return { od: start, do: koniec && koniec >= start ? koniec : koniecRobocze(start, dniPracy(z)) };
 }
-/** Zapis dat z planu (zawsze czyści stare pole tygodnia). */
-export const zapisDat = (r: Zakres | null): Partial<Zlecenie> => ({ dataStart: r?.od ?? null, dataKoniec: r?.do ?? null, planTydzien: null });
+
+const porzadekTerminow = (a: Termin, b: Termin) => a.od.localeCompare(b.od) || a.do.localeCompare(b.do) || a.id.localeCompare(b.id);
+const ostatniDzien = (l: Zakres[]) => l.reduce((a, t) => (t.do > a ? t.do : a), '');
+/**
+ * Wszystkie terminy zlecenia, od najwcześniejszego. Lista `terminy` liczy się tylko wtedy, gdy zgadza się z datą startu i końca –
+ * jeśli ktoś zmienił daty gdzie indziej, wygrywają daty zlecenia.
+ */
+export function terminyZlecenia(z: Parameters<typeof zakresZlecenia>[0] & Pick<Zlecenie, 'terminy'>): Termin[] {
+  const l = (Array.isArray(z.terminy) ? z.terminy : []).filter((t) => t && data(t.od) && data(t.do) && t.do >= t.od).sort(porzadekTerminow);
+  if (l.length && !z.planTydzien && z.planTydzien !== '' && l[0].od === z.dataStart && ostatniDzien(l) === z.dataKoniec) return l;
+  const r = zakresZlecenia(z);
+  return r ? [{ id: '1', ...r }] : [];
+}
+/** Zapis terminów: daty zlecenia obejmują całość, a lista jest zapisywana tylko, gdy coś wnosi. Pusta lista = bez terminu. */
+export function zapisTerminow(terminy: Termin[]): Partial<Zlecenie> {
+  const l = [...terminy].sort(porzadekTerminow);
+  return { dataStart: l[0]?.od ?? null, dataKoniec: l.length ? ostatniDzien(l) : null, planTydzien: null, terminy: l.length > 1 || l[0]?.opis ? l : null };
+}
+/** Podział na dwa kawałki; drugi zaczyna się w dniu `odDnia` (dzień spoza środka → null). */
+export function podzielZakres(r: Zakres, odDnia: string): [Zakres, Zakres] | null {
+  return odDnia > r.od && odDnia <= r.do ? [{ od: r.od, do: dodajDni(odDnia, -1) }, { od: odDnia, do: r.do }] : null;
+}
 
 export interface Blok extends Zakres {
+  /** Unikalny w planie (zlecenie z trzema terminami to trzy bloki). */
   id: string;
+  /** Id zlecenia albo zadania. */
+  rekId: string;
+  /** Który termin zlecenia. */
+  terminId?: string;
+  /** Nazwa etapu albo „2/3”, gdy terminów jest kilka. */
+  etap?: string;
   zrodlo: 'zlecenie' | 'zadanie';
   tytul: string;
   kolor: string;
@@ -146,21 +173,21 @@ export interface Blok extends Zakres {
   czekaNa?: string;
 }
 
-export function blokZlecenia(z: Zlecenie): Blok | null {
-  const r = zakresZlecenia(z);
-  return r && { ...r, id: z.id, zrodlo: 'zlecenie', tytul: z.klient || '(bez nazwy)', kolor: z.kolor || kolorZId(z.id), pewnosc: pewnoscZlecenia(z), gotowe: z.status === 'Zakończone', czekaNa: z.czekaNa };
+export function blokiZlecenia(z: Zlecenie): Blok[] {
+  const l = terminyZlecenia(z);
+  return l.map((t, i) => ({ od: t.od, do: t.do, id: `${z.id}:${t.id}`, rekId: z.id, terminId: t.id, etap: t.opis || (l.length > 1 ? `${i + 1}/${l.length}` : ''), zrodlo: 'zlecenie', tytul: z.klient || '(bez nazwy)', kolor: z.kolor || kolorZId(z.id), pewnosc: pewnoscZlecenia(z), gotowe: z.status === 'Zakończone', czekaNa: z.czekaNa }));
 }
 export function blokZadania(t: Zadanie): Blok | null {
   const od = data(t.termin);
   if (!od || (t.zrobione && !t.rodzaj)) return null; // zwykłe odhaczone zadania nie zaśmiecają planu
   const koniec = data(t.terminDo);
   return {
-    id: t.id, zrodlo: 'zadanie', od, do: koniec && koniec >= od ? koniec : od, tytul: t.tytul || '(bez nazwy)',
+    id: t.id, rekId: t.id, zrodlo: 'zadanie', od, do: koniec && koniec >= od ? koniec : od, tytul: t.tytul || '(bez nazwy)',
     kolor: t.kolor || RODZAJE.find((r) => r.w === t.rodzaj)?.kolor || 'brazowy', pewnosc: 'pewne', gotowe: t.zrobione, godzina: t.godzina,
   };
 }
 export const bloki = (zlecenia: Zlecenie[], zadania: Zadanie[]): Blok[] =>
-  [...zlecenia.filter((z) => !z.usuniety).map(blokZlecenia), ...zadania.filter((t) => !t.usuniety).map(blokZadania)].filter((b): b is Blok => !!b);
+  [...zlecenia.filter((z) => !z.usuniety).flatMap(blokiZlecenia), ...zadania.filter((t) => !t.usuniety).map(blokZadania)].filter((b): b is Blok => !!b);
 
 /** Nowy zakres po przeciągnięciu: blok zachowuje długość, a dzień `chwyt` trafia pod `cel`. */
 export function przesunZakres(r: Zakres, chwyt: string, cel: string): Zakres {

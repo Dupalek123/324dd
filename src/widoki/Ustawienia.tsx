@@ -199,12 +199,11 @@ export default function Ustawienia() {
             <p className="text-xs text-przygasz">Wartości startowe są orientacyjne. Wpisz zużycia z kart technicznych producenta dla swoich zestawów.</p>
           </Sekcja>
 
-          <Sekcja tytul="Integracje" opis="Gmail, Kalendarz Google, model językowy">
+          <Sekcja tytul="Integracje" opis="Gmail, model językowy">
             <p className="text-sm">Google: {googleSkonfigurowany ? <strong className="text-dobrze">skonfigurowane</strong> : <span className="text-przygasz">nieskonfigurowane (VITE_GOOGLE_CLIENT_ID – patrz README)</span>}</p>
             <Pole etykieta="Filtr wiadomości Gmail" value={u.google.zapytanie} onChange={(v) => ustaw('google', { ...u.google, zapytanie: v })} podpowiedz="Składnia wyszukiwarki Gmaila, np. label:zapytania albo from:(formularz@mojastrona.pl OR biuro@partner.pl)" />
-            <Pole etykieta="Identyfikator kalendarza" value={u.google.kalendarzId} onChange={(v) => ustaw('google', { ...u.google, kalendarzId: v })} podpowiedz="primary = kalendarz główny. Wspólny kalendarz firmy: wklej jego identyfikator z ustawień Kalendarza Google." />
             {googleSkonfigurowany && <Przycisk maly onClick={() => { rozlacz(); komunikat('Odłączono konto Google na tym urządzeniu.'); }}>Odłącz konto Google</Przycisk>}
-            <p className="text-xs text-przygasz">Aplikacja prosi tylko o: odczyt poczty, wysyłkę wiadomości i wydarzenia kalendarza. Każda wysyłka i każdy zapis w kalendarzu wymaga Twojego potwierdzenia. Wypełnianie ofert modelem językowym działa po wdrożeniu funkcji „wyciagnij-dane” (README); bez niej działa prostszy parser offline.</p>
+            <p className="text-xs text-przygasz">Aplikacja prosi tylko o: odczyt poczty i wysyłkę wiadomości. Każda wysyłka wymaga Twojego potwierdzenia. Wypełnianie ofert modelem językowym działa po wdrożeniu funkcji „wyciagnij-dane” (README); bez niej działa prostszy parser offline.</p>
           </Sekcja>
 
           <Sekcja tytul="Kopie zapasowe i eksport" opis="JSON, XLSX, CSV, import ze starego prototypu">

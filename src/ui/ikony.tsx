@@ -11,7 +11,6 @@ const S: Record<string, string> = {
   materialy: 'M12 3 3 7.5v9L12 21l9-4.5v-9zM3 7.5 12 12l9-4.5M12 12v9',
   rozliczenie: 'M12 3v18M6 8l-3 6a3 3 0 0 0 6 0zM18 8l-3 6a3 3 0 0 0 6 0zM5 6h14',
   dokumenty: 'M6 3h9l4 4v14H6zM9 13l2 2 4-4',
-  kalendarz: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
   poczta: 'M3 6h18v12H3zM3 7l9 6 9-6',
   raporty: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
   zadania: 'M4 6l2 2 3-3M4 13l2 2 3-3M12 7h8M12 14h8M4 20h.01M12 20h8',

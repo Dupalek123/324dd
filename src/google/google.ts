@@ -1,14 +1,12 @@
-// Integracja z Google (Gmail + Kalendarz) po stronie przeglądarki, przez Google Identity Services.
-// Najmniejsze potrzebne uprawnienia: odczyt poczty, wysyłka wiadomości, wydarzenia kalendarza.
+// Integracja z Google (Gmail) po stronie przeglądarki, przez Google Identity Services.
+// Najmniejsze potrzebne uprawnienia: odczyt poczty i wysyłka wiadomości.
 // Niczego nie wysyłamy bez wyraźnego potwierdzenia użytkownika – potwierdzenia są w widokach.
-import { dodajDni } from '../lib/kwoty';
 
 export const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
 export const googleSkonfigurowany = !!GOOGLE_CLIENT_ID;
 export const ZAKRESY = {
   pocztaOdczyt: 'https://www.googleapis.com/auth/gmail.readonly',
   pocztaWysylka: 'https://www.googleapis.com/auth/gmail.send',
-  kalendarz: 'https://www.googleapis.com/auth/calendar.events',
 };
 
 declare global { interface Window { google?: any } }
@@ -98,34 +96,4 @@ export async function wyslijMail(p: { do: string; temat: string; tresc: string; 
   // nagłówki i base64 to czyste ASCII, więc wystarczy zwykłe kodowanie
   const zakodowane = btoa(raw).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   await api(ZAKRESY.pocztaWysylka, 'https://gmail.googleapis.com/gmail/v1/users/me/messages/send', { method: 'POST', body: JSON.stringify({ raw: zakodowane }) });
-}
-
-// ---------- Kalendarz ----------
-export interface Wydarzenie { id: string; tytul: string; od: string; do: string; zlecenieId?: string; link?: string }
-const kal = (id: string) => `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(id || 'primary')}/events`;
-
-export async function pobierzWydarzenia(kalendarzId: string, od: string, doo: string): Promise<Wydarzenie[]> {
-  const r = await api<{ items?: any[] }>(ZAKRESY.kalendarz, `${kal(kalendarzId)}?singleEvents=true&orderBy=startTime&maxResults=250&timeMin=${od}T00:00:00Z&timeMax=${doo}T23:59:59Z`);
-  return (r.items ?? []).filter((e) => e.status !== 'cancelled').map((e) => {
-    const calyDzien = !!e.start?.date;
-    return {
-      id: e.id, tytul: e.summary ?? '(bez tytułu)', od: (e.start?.date ?? e.start?.dateTime ?? '').slice(0, 10),
-      // w wydarzeniach całodniowych Google podaje dzień PO ostatnim dniu
-      do: calyDzien ? dodajDni(e.end.date, -1) : (e.end?.dateTime ?? e.start?.dateTime ?? '').slice(0, 10),
-      zlecenieId: e.extendedProperties?.private?.bfZlecenie, link: e.htmlLink,
-    };
-  });
-}
-
-/** Tworzy lub aktualizuje wydarzenie całodniowe zlecenia. Zwraca identyfikator wydarzenia. */
-export async function zapiszWydarzenie(kalendarzId: string, z: { id: string; klient: string; adres: string; opis: string; dataStart: string; dataKoniec: string | null; googleEventId?: string | null }, uczestnicy: string): Promise<string> {
-  const cialo = {
-    summary: `Realizacja: ${z.klient}`, location: z.adres, description: [z.opis, uczestnicy && `Ekipa: ${uczestnicy}`].filter(Boolean).join('\n'),
-    start: { date: z.dataStart }, end: { date: dodajDni(z.dataKoniec ?? z.dataStart, 1) },
-    extendedProperties: { private: { bfZlecenie: z.id } },
-  };
-  if (z.googleEventId) {
-    try { return (await api<{ id: string }>(ZAKRESY.kalendarz, `${kal(kalendarzId)}/${z.googleEventId}`, { method: 'PATCH', body: JSON.stringify(cialo) })).id; } catch { /* wydarzenie skasowane w Google – tworzymy nowe */ }
-  }
-  return (await api<{ id: string }>(ZAKRESY.kalendarz, kal(kalendarzId), { method: 'POST', body: JSON.stringify(cialo) })).id;
 }

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { imie, useKto, useTabela, useUst } from '../db/hooki';
 import { dodajDni, dzis, fmtData, fmtIlosc, fmtMiesiac, MIES_KR, proc, zl } from '../lib/kwoty';
+import { blokiZlecenia } from '../lib/plan';
 import { pulpit, raportOkresowy } from '../lib/raporty';
 import { Kafel, Karta, Kwota, Naglowek, Przycisk, Pusto, tonStatusu, Wiersz, Znaczek } from '../ui/komponenty';
 import { WykresSlupkowy } from '../ui/Wykres';
@@ -35,7 +36,7 @@ export default function Pulpit() {
     const od = dzis(), doo = dodajDni(od, 21);
     const l: { data: string; tekst: string; do: string; ton: 'akcent' | 'uwaga' | 'zle' | 'szary'; rodzaj: string }[] = [];
     for (const z of zlecenia) {
-      if (z.dataStart && z.dataStart >= od && z.dataStart <= doo && z.status !== 'Zakończone' && z.status !== 'Oferta') l.push({ data: z.dataStart, tekst: `Start: ${z.klient}`, do: `/zlecenia/${z.id}`, ton: 'akcent', rodzaj: 'Realizacja' });
+      if (z.status !== 'Zakończone' && z.status !== 'Oferta') for (const b of blokiZlecenia(z)) if (b.od >= od && b.od <= doo) l.push({ data: b.od, tekst: `Start: ${z.klient}${b.etap ? ` (${b.etap})` : ''}`, do: `/zlecenia/${z.id}`, ton: 'akcent', rodzaj: 'Realizacja' });
       if (z.dataKoniec && z.dataKoniec >= od && z.dataKoniec <= doo && z.status === 'W realizacji') l.push({ data: z.dataKoniec, tekst: `Koniec: ${z.klient}`, do: `/zlecenia/${z.id}`, ton: 'uwaga', rodzaj: 'Realizacja' });
     }
     for (const t of zadania) if (!t.zrobione && t.termin && t.termin <= doo && (!t.rodzaj || t.termin >= od)) l.push({ data: t.termin, tekst: t.tytul, do: '/zadania', ton: t.termin < od ? 'zle' : 'szary', rodzaj: t.termin < od ? 'Po terminie' : 'Zadanie' });
@@ -76,7 +77,7 @@ export default function Pulpit() {
             <p className="mt-2 text-xs text-przygasz">Kwoty przed podatkami i składkami.</p>
           </Karta>
         )}
-        <Karta tytul="Najbliższe terminy" akcje={<Link to="/kalendarz" className="text-sm text-akcent">Kalendarz ›</Link>}>
+        <Karta tytul="Najbliższe terminy" akcje={<Link to="/plan" className="text-sm text-akcent">Plan ›</Link>}>
           {terminy.length === 0 ? <p className="text-sm text-przygasz">Brak terminów w najbliższych trzech tygodniach.</p> : (
             <ul className="divide-y divide-linia">
               {terminy.map((t, i) => <li key={i}><Link to={t.do} className="flex min-h-11 items-center gap-3 py-1.5"><span className="liczby w-20 shrink-0 text-sm text-przygasz">{fmtData(t.data).slice(0, 5)}</span><span className="flex-1 truncate text-[15px]">{t.tekst}</span><Znaczek ton={t.ton}>{t.rodzaj}</Znaczek></Link></li>)}

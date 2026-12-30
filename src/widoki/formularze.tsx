@@ -11,6 +11,7 @@ import {
   KATEGORIE, OSOBY, STATUSY_ZLECEN, SYSTEMY, TYPY_PRAC, ZRODLA, type Klient, type Koszt, type OsobaId, type Vat,
   type WpisGodzin, type Zadanie, type Zlecenie,
 } from '../lib/typy';
+import { terminyZlecenia } from '../lib/plan';
 import { OdczytParagonu } from './OdczytParagonu';
 import { Etykieta, Obszar, Okno, PolaKwoty, Pole, PoleLiczba, Przelacznik, Przycisk, Segmenty, useForm, useUsuwanie, Wiersz, Wybor } from '../ui/komponenty';
 
@@ -36,6 +37,7 @@ export function FormularzZlecenia({ zlecenie, poczatkowe, onClose, onZapisano }:
     ...poczatkowe, ...zlecenie,
   });
   const [blad, setBlad] = useState<string | null>(null);
+  const kilkaTerminow = !!zlecenie && terminyZlecenia(zlecenie).length > 1;
   const zCeny = (m2: number | null, cena: number | null, vat: Vat) => { if (m2 && cena) wiele({ m2, cenaM2: cena, vat, ...kwotaZCenyM2(m2, cena, vat) }); else wiele({ m2, cenaM2: cena, vat }); };
   const wybierzKlienta = (nazwa: string) => {
     const k = klienci.find((x) => x.nazwa === nazwa);
@@ -45,7 +47,7 @@ export function FormularzZlecenia({ zlecenie, poczatkowe, onClose, onZapisano }:
     if (!wspolnik && !w.klient?.trim()) { setBlad('Podaj nazwę klienta.'); return; }
     if (w.dataStart && w.dataKoniec && w.dataKoniec < w.dataStart) { setBlad('Data końca nie może być wcześniejsza niż data startu.'); return; }
     const dane = wspolnik ? { status: w.status, notatki: w.notatki }
-      : zlecenie && (w.dataStart !== zlecenie.dataStart || w.dataKoniec !== zlecenie.dataKoniec) ? { ...w, planTydzien: null } : w;
+      : zlecenie && (w.dataStart !== zlecenie.dataStart || w.dataKoniec !== zlecenie.dataKoniec) ? { ...w, planTydzien: null, terminy: null } : w;
     let id = zlecenie?.id;
     if (id) await zmien('zlecenia', id, dane, { etykieta: 'Zapisano zlecenie' }); else id = await dodaj('zlecenia', dane, { etykieta: 'Dodano zlecenie' });
     komunikat(zlecenie ? 'Zapisano zlecenie.' : 'Dodano zlecenie.', 'ok', true);
@@ -75,7 +77,8 @@ export function FormularzZlecenia({ zlecenie, poczatkowe, onClose, onZapisano }:
       </>}
       <div className="grid grid-cols-3 gap-2">
         <Wybor etykieta="Status" value={w.status ?? 'Oferta'} opcje={STATUSY_ZLECEN} onChange={(v) => ustaw('status', v)} />
-        {!wspolnik && <>
+        {!wspolnik && kilkaTerminow && <p className="col-span-2 self-end pb-2 text-sm text-przygasz">Zlecenie ma kilka terminów – zmienisz je w zakładce Plan.</p>}
+        {!wspolnik && !kilkaTerminow && <>
           <Pole etykieta="Start" type="date" value={w.dataStart ?? ''} onChange={(v) => ustaw('dataStart', v || null)} />
           <Pole etykieta="Koniec" type="date" value={w.dataKoniec ?? ''} onChange={(v) => ustaw('dataKoniec', v || null)} blad={blad && w.klient?.trim() ? blad : null} />
         </>}

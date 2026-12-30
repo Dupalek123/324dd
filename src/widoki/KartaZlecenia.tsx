@@ -6,13 +6,14 @@ import { komunikat } from '../db/sesja';
 import { fmtCzas, fmtData, fmtIlosc, proc, zl } from '../lib/kwoty';
 import { zmniejszObraz } from '../lib/obraz';
 import { podzialZysku, sumaDojazdow, wynikZlecenia, zuzycieMaterialow } from '../lib/obliczenia';
+import { blokiZlecenia } from '../lib/plan';
 import { KATEGORIE, STATUSY_ZLECEN, TYPY_DOKUMENTOW, type Koszt, type PozycjaZakupu, type WpisGodzin } from '../lib/typy';
 import { Karta, Kwota, Naglowek, Obszar, Przycisk, Pusto, Segmenty, tonStatusu, usePytanie, useUsuwanie, Wiersz, Znaczek } from '../ui/komponenty';
 import { Zdjecie } from '../ui/Zdjecie';
 import { FormularzGodzin, FormularzKosztu, FormularzZlecenia, KalkulatorDojazdu } from './formularze';
 
 type Zakladka = 'koszty' | 'godziny' | 'dojazdy' | 'zdjecia' | 'materialy' | 'dokumenty' | 'historia';
-const NAZWY_POL: Record<string, string> = { klient: 'klient', telefon: 'telefon', adres: 'adres', opis: 'opis', system: 'system', m2: 'm²', cenaM2: 'cena/m²', netto: 'netto', brutto: 'brutto', vat: 'VAT', status: 'status', dataStart: 'start', dataKoniec: 'koniec', klientOd: 'klient od', tryb: 'tryb', udzial: 'procent', stawka: 'stawka', notatki: 'notatki', ekipa: 'ekipa', listaZakupow: 'lista zakupów', godziny: 'godziny', data: 'data', kategoria: 'kategoria', typPrac: 'typ prac', usuniety: 'usunięcie' };
+const NAZWY_POL: Record<string, string> = { klient: 'klient', telefon: 'telefon', adres: 'adres', opis: 'opis', system: 'system', m2: 'm²', cenaM2: 'cena/m²', netto: 'netto', brutto: 'brutto', vat: 'VAT', status: 'status', dataStart: 'start', dataKoniec: 'koniec', terminy: 'terminy', kolor: 'kolor', czekaNa: 'czeka na', pewnosc: 'pewność', planDni: 'dni pracy', stopnie: 'stopnie', planTydzien: 'plan', klientOd: 'klient od', tryb: 'tryb', udzial: 'procent', stawka: 'stawka', notatki: 'notatki', ekipa: 'ekipa', listaZakupow: 'lista zakupów', godziny: 'godziny', data: 'data', kategoria: 'kategoria', typPrac: 'typ prac', usuniety: 'usunięcie' };
 
 export default function KartaZlecenia() {
   const { id = '' } = useParams();
@@ -101,7 +102,9 @@ export default function KartaZlecenia() {
           {z.adres && <Wiersz etykieta="Adres"><a className="text-akcent underline-offset-2 hover:underline" target="_blank" rel="noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(z.adres)}`}>{z.adres}</a></Wiersz>}
           <Wiersz etykieta="System">{z.system || '–'} · {z.typPrac}</Wiersz>
           <Wiersz etykieta="Powierzchnia">{z.m2 ? `${fmtIlosc(z.m2)} m²` : '–'}</Wiersz>
-          <Wiersz etykieta="Termin">{fmtData(z.dataStart)} – {fmtData(z.dataKoniec)}</Wiersz>
+          {blokiZlecenia(z).length > 1
+            ? blokiZlecenia(z).map((b) => <Wiersz key={b.id} etykieta={`Termin ${b.etap}`}>{fmtData(b.od)}{b.do > b.od ? ` – ${fmtData(b.do)}` : ''}</Wiersz>)
+            : <Wiersz etykieta="Termin">{fmtData(z.dataStart)} – {fmtData(z.dataKoniec)}</Wiersz>}
           <Wiersz etykieta="Klient od">{imie(ust, z.klientOd)}</Wiersz>
           <Wiersz etykieta="Rozliczenie">{z.tryb === 'godz' ? `Sam + pomoc godzinowa (${fmtIlosc(podzial.stawka)} zł/h)` : wlasciciel || ust.uprawnienia.rozliczenie ? `Razem ${fmtIlosc(podzial.udzial)}/${fmtIlosc(100 - podzial.udzial)}` : 'Razem'}</Wiersz>
           {z.opis && <p className="mt-2 whitespace-pre-wrap text-sm text-przygasz">{z.opis}</p>}

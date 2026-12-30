@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   blokZadania, bloki, data, dniPracy, dzienTygodnia, KOLORY, koloryDni, kolorZId, koniecRobocze, numerTygodnia, opisZakresu, pewnoscZlecenia, poniedzialek, przesunMiesiac, przesunZakres,
-  roznicaDni, rozciagnij, segmentyTygodnia, siatkaMiesiaca, tygodnieOd, wolnyKolor, zakresTygodnia, zakresZlecenia, zapisDat, zmianaPewnosci, type Blok,
+  roznicaDni, rozciagnij, segmentyTygodnia, siatkaMiesiaca, tygodnieOd, wolnyKolor, zakresTygodnia, zakresZlecenia, podzielZakres, terminyZlecenia, zapisTerminow, zmianaPewnosci, type Blok,
 } from '../src/lib/plan';
 import type { Zadanie, Zlecenie } from '../src/lib/typy';
 
@@ -11,7 +11,7 @@ const zl = (p: Partial<Zlecenie> = {}): Zlecenie => ({
   netto: 0, brutto: 0, status: 'Oferta', dataStart: null, dataKoniec: null, klientOd: 'wlasciciel', tryb: 'razem', udzial: null, stawka: null, ekipa: ['wlasciciel'], notatki: '', ...p,
 });
 const zad = (p: Partial<Zadanie> = {}): Zadanie => ({ id: 't' + ++n, _ts: {}, _zm: 0, utworzono: 0, utworzyl: 'wlasciciel', tytul: 'Zadanie', opis: '', termin: null, osoba: null, zlecenieId: null, zrobione: false, ...p });
-const b = (id: string, od: string, doo: string): Blok => ({ id, od, do: doo, zrodlo: 'zlecenie', tytul: id, kolor: 'czerwony', pewnosc: 'pewne', gotowe: false });
+const b = (id: string, od: string, doo: string): Blok => ({ id, rekId: id, od, do: doo, zrodlo: 'zlecenie', tytul: id, kolor: 'czerwony', pewnosc: 'pewne', gotowe: false });
 
 describe('daty', () => {
   it('odrzuca niepoprawne daty', () => {
@@ -71,14 +71,43 @@ describe('zakres zlecenia', () => {
     // ten sam tydzień – zostają dokładne daty
     expect(zakresZlecenia(zl({ planTydzien: '2027-01-04', dataStart: '2027-01-06', dataKoniec: '2027-01-08' }))).toEqual({ od: '2027-01-06', do: '2027-01-08' });
   });
-  it('zapis z planu ustawia daty i czyści stary tydzień', () => {
-    expect(zapisDat({ od: '2027-01-05', do: '2027-01-06' })).toEqual({ dataStart: '2027-01-05', dataKoniec: '2027-01-06', planTydzien: null });
-    expect(zapisDat(null)).toEqual({ dataStart: null, dataKoniec: null, planTydzien: null });
+  it('jeden termin bez nazwy zapisuje się w samych datach zlecenia', () => {
+    expect(zapisTerminow([{ id: '1', od: '2027-01-05', do: '2027-01-06' }])).toEqual({ dataStart: '2027-01-05', dataKoniec: '2027-01-06', planTydzien: null, terminy: null });
+    expect(zapisTerminow([])).toEqual({ dataStart: null, dataKoniec: null, planTydzien: null, terminy: null });
+    expect(zapisTerminow([{ id: '1', od: '2027-01-05', do: '2027-01-06', opis: 'podkład' }]).terminy).toHaveLength(1);
   });
   it('czas pracy: ręczny albo z metrów i stopni, minimum jeden dzień', () => {
     expect(dniPracy({ planDni: 3, m2: 100, stopnie: null })).toBe(3);
     expect(dniPracy({ planDni: null, m2: null, stopnie: 14 })).toBe(6);
     expect(dniPracy({ planDni: null, m2: null, stopnie: null })).toBe(1);
+  });
+});
+
+describe('kilka terminów jednego zlecenia', () => {
+  const podklad = { id: 'a', od: '2027-01-05', do: '2027-01-07', opis: 'podkład' }, lakier = { id: 'b', od: '2027-01-18', do: '2027-01-19' };
+  it('zapis i odczyt: daty zlecenia obejmują całość, każdy termin to osobny blok', () => {
+    const p = zapisTerminow([lakier, podklad]);
+    expect(p).toMatchObject({ dataStart: '2027-01-05', dataKoniec: '2027-01-19' });
+    const z = zl(p);
+    expect(terminyZlecenia(z)).toEqual([podklad, lakier]);
+    const l = bloki([z], []);
+    expect(l.map((x) => [x.rekId, x.terminId, x.od, x.do, x.etap])).toEqual([[z.id, 'a', '2027-01-05', '2027-01-07', 'podkład'], [z.id, 'b', '2027-01-18', '2027-01-19', '2/2']]);
+    expect(new Set(l.map((x) => x.id)).size).toBe(2);
+  });
+  it('koniec całości to najpóźniejszy dzień, także gdy krótszy termin zaczyna się później', () => {
+    expect(zapisTerminow([{ id: 'a', od: '2027-01-01', do: '2027-01-20' }, { id: 'b', od: '2027-01-05', do: '2027-01-06' }]).dataKoniec).toBe('2027-01-20');
+  });
+  it('zmiana dat zlecenia poza planem ma pierwszeństwo przed starą listą terminów', () => {
+    expect(terminyZlecenia(zl({ ...zapisTerminow([podklad, lakier]), dataStart: '2027-02-01', dataKoniec: '2027-02-03' }))).toEqual([{ id: '1', od: '2027-02-01', do: '2027-02-03' }]);
+  });
+  it('uszkodzona lista nie wywraca planu', () => {
+    expect(terminyZlecenia(zl({ dataStart: '2027-01-05', dataKoniec: '2027-01-06', terminy: [null, { id: 'x', od: 'zle', do: '' }] as never }))).toEqual([{ id: '1', od: '2027-01-05', do: '2027-01-06' }]);
+    expect(terminyZlecenia(zl({ terminy: 'x' as never }))).toEqual([]);
+  });
+  it('podział: oba kawałki razem to te same dni', () => {
+    expect(podzielZakres({ od: '2027-01-05', do: '2027-01-09' }, '2027-01-08')).toEqual([{ od: '2027-01-05', do: '2027-01-07' }, { od: '2027-01-08', do: '2027-01-09' }]);
+    expect(podzielZakres({ od: '2027-01-05', do: '2027-01-09' }, '2027-01-05')).toBeNull();
+    expect(podzielZakres({ od: '2027-01-05', do: '2027-01-05' }, '2027-01-06')).toBeNull();
   });
 });
 

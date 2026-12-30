@@ -103,6 +103,8 @@ export interface PozycjaZakupu {
   kupione: boolean;
 }
 
+export interface Termin { id: string; od: string; do: string; /** nazwa etapu, np. „podkład” */ opis?: string }
+
 export interface Zlecenie extends Rek {
   klientId?: string | null;
   klient: string;
@@ -134,6 +136,11 @@ export interface Zlecenie extends Rek {
   // --- plan (tablica planowania) ---
   /** Tylko odczyt starych wpisów (pierwsza wersja planu): poniedziałek tygodnia. Nowy plan zapisuje dataStart/dataKoniec i czyści to pole. */
   planTydzien?: string | null;
+  /**
+   * Terminy zlecenia, gdy jest ich kilka (np. podkład i lakier w różnych tygodniach) albo termin ma nazwę etapu.
+   * dataStart = pierwszy dzień pierwszego, dataKoniec = ostatni dzień ostatniego; brak = jeden ciągły termin z tych dat.
+   */
+  terminy?: Termin[] | null;
   /** Kolor bloku w planie (klucz z KOLORY w lib/plan.ts). */
   kolor?: string | null;
   /** Pewność dla zleceń w statusie „Oferta”: lead albo prawdopodobne. */
@@ -308,7 +315,7 @@ export interface Ustawienia extends Rek {
   zuzycie: Record<string, WarstwaZuzycia[]>;
   uprawnienia: Uprawnienia;
   podatki: { wlaczone: boolean; podatekProc: number; zdrowotnaProc: number; zusMies: number };
-  google: { zapytanie: string; kalendarzId: string };
+  google: { zapytanie: string };
 }
 
 export const TABELE = [

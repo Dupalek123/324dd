@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { NavLink, Route, Routes, useLocation } from 'react-router-dom';
+import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { naCofniecie, otworzBaze } from './db/baza';
 import { useUst } from './db/hooki';
 import { ustawSesje, useSesja, useSync } from './db/sesja';
@@ -24,7 +24,6 @@ const Godziny = L(() => import('./widoki/Godziny'));
 const Materialy = L(() => import('./widoki/Materialy'));
 const Rozliczenie = L(() => import('./widoki/Rozliczenie'));
 const Dokumenty = L(() => import('./widoki/Dokumenty'));
-const Kalendarz = L(() => import('./widoki/Kalendarz'));
 const Poczta = L(() => import('./widoki/Poczta'));
 const Raporty = L(() => import('./widoki/Raporty'));
 const Zadania = L(() => import('./widoki/Zadania'));
@@ -34,7 +33,7 @@ const MENU: { do: string; n: string; e: string }[] = [
   { do: '/', n: 'pulpit', e: 'Pulpit' }, { do: '/zlecenia', n: 'zlecenia', e: 'Zlecenia' }, { do: '/plan', n: 'plan', e: 'Plan' },
   { do: '/godziny', n: 'godziny', e: 'Godziny' }, { do: '/oferty', n: 'oferty', e: 'Oferty' }, { do: '/klienci', n: 'klienci', e: 'Klienci' }, { do: '/koszty', n: 'koszty', e: 'Koszty' },
   { do: '/dojazdy', n: 'dojazdy', e: 'Dojazdy' }, { do: '/materialy', n: 'materialy', e: 'Materiały' }, { do: '/rozliczenie', n: 'rozliczenie', e: 'Rozliczenie' },
-  { do: '/zadania', n: 'zadania', e: 'Zadania' }, { do: '/dokumenty', n: 'dokumenty', e: 'Dokumenty' }, { do: '/kalendarz', n: 'kalendarz', e: 'Kalendarz' },
+  { do: '/zadania', n: 'zadania', e: 'Zadania' }, { do: '/dokumenty', n: 'dokumenty', e: 'Dokumenty' },
   { do: '/poczta', n: 'poczta', e: 'Poczta' }, { do: '/raporty', n: 'raporty', e: 'Raporty' }, { do: '/ustawienia', n: 'ustawienia', e: 'Ustawienia' },
 ];
 
@@ -90,7 +89,7 @@ function Powloka() {
               <Route path="/materialy" element={<Materialy />} />
               <Route path="/rozliczenie" element={<Rozliczenie />} />
               <Route path="/dokumenty" element={<Dokumenty />} />
-              <Route path="/kalendarz" element={<Kalendarz />} />
+              <Route path="/kalendarz" element={<Navigate to="/plan" replace />} />
               <Route path="/poczta" element={<Poczta />} />
               <Route path="/raporty" element={<Raporty />} />
               <Route path="/zadania" element={<Zadania />} />
